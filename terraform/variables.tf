@@ -27,3 +27,15 @@ variable "private_subnet_cidrs" {
   type        = list(string)
   default     = ["10.0.11.0/24", "10.0.12.0/24"]
 }
+
+variable "instance_type" {
+  description = "EC2 instance type for the API server"
+  type        = string
+  default     = "t3.micro"
+}
+
+variable "ssh_public_key_path" {
+  description = "Path to the SSH public key used for EC2 key pair access"
+  type        = string
+  default     = "~/.ssh/id_ed25519.pub"
+}
