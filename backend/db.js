@@ -7,6 +7,7 @@ const pool = new Pool({
   database: process.env.DB_NAME || 'college_events',
   user: process.env.DB_USER || 'postgres',
   password: process.env.DB_PASSWORD || 'postgres',
+  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
 });
 
 // Auto-create table if it doesn't exist
@@ -26,10 +27,14 @@ const initDb = async () => {
     await pool.query(queryText);
     console.log('Database initialized successfully: "events" table verified.');
   } catch (err) {
-    console.error('Error initializing database table:', err);
+    console.warn(
+      'Database not reachable yet; "events" table was not verified. Server will keep running:',
+      err.message
+    );
   }
 };
 
+// Never let a cold/unreachable database crash the process on startup
 initDb();
 
-module.exports = pool;
+module.exports = { pool, initDb };
