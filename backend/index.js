@@ -35,9 +35,28 @@ app.get('/api/events', async (req, res) => {
 app.post('/api/events', async (req, res) => {
   const { title, club_name, date, venue, description } = req.body;
 
-  if (!title || !club_name || !date || !venue) {
-    return res.status(400).json({ error: 'Missing required fields: title, club_name, date, venue' });
+  // Trim, reject blank strings, and enforce lengths matching the PostgreSQL schema
+  const required = { title, club_name, date, venue };
+  const maxLengths = { title: 150, club_name: 100, date: 50, venue: 100 };
+  const cleaned = {};
+
+  for (const [name, value] of Object.entries(required)) {
+    if (typeof value !== 'string' || value.trim() === '') {
+      return res
+        .status(400)
+        .json({ error: `Field "${name}" is required and must be a non-empty string` });
+    }
+    const trimmed = value.trim();
+    if (trimmed.length > maxLengths[name]) {
+      return res
+        .status(400)
+        .json({ error: `Field "${name}" must be at most ${maxLengths[name]} characters` });
+    }
+    cleaned[name] = trimmed;
   }
+
+  const cleanDescription =
+    typeof description === 'string' && description.trim() !== '' ? description.trim() : null;
 
   try {
     const queryText = `
@@ -45,11 +64,37 @@ app.post('/api/events', async (req, res) => {
       VALUES ($1, $2, $3, $4, $5)
       RETURNING *;
     `;
-    const values = [title, club_name, date, venue, description];
+    const values = [
+      cleaned.title,
+      cleaned.club_name,
+      cleaned.date,
+      cleaned.venue,
+      cleanDescription,
+    ];
     const { rows } = await pool.query(queryText, values);
     res.status(201).json(rows[0]);
   } catch (err) {
     console.error('Error adding event:', err);
+    res.status(500).json({ error: 'Internal Server Error' });
+  }
+});
+
+// DELETE: Remove an outdated college event
+app.delete('/api/events/:id', async (req, res) => {
+  const id = Number(req.params.id);
+
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'Event id must be a positive integer' });
+  }
+
+  try {
+    const { rows } = await pool.query('DELETE FROM events WHERE id = $1 RETURNING *', [id]);
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'Event not found' });
+    }
+    res.status(200).json(rows[0]);
+  } catch (err) {
+    console.error('Error deleting event:', err);
     res.status(500).json({ error: 'Internal Server Error' });
   }
 });
