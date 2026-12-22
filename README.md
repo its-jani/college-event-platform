@@ -119,3 +119,10 @@ The repository contains no account-specific identifiers. Bring your own AWS acco
    ```bash
    cd bootstrap && terraform destroy
    ```
+
+## CI/CD (GitHub Actions)
+
+- `ci.yml` runs on every push and pull request: frontend tests and production build, backend syntax checks, `terraform fmt -check`, `terraform validate` (core + bootstrap), and `tflint --recursive`. It needs no AWS credentials.
+- `deploy.yml` is manual (`workflow_dispatch`) with `plan`, `apply`, and `destroy` actions. `apply` also builds the frontend against the EC2 API URL, syncs it to S3, and invalidates CloudFront. It runs only when these repository settings are configured; otherwise it exits with a notice:
+  - Secrets: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`
+  - Variables: `AWS_REGION`, `TF_STATE_BUCKET`, `TF_LOCK_TABLE`

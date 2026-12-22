@@ -42,3 +42,28 @@ output "ec2_public_dns" {
   description = "Public DNS of the API EC2 instance"
   value       = aws_instance.api_server.public_dns
 }
+
+output "rds_endpoint" {
+  description = "PostgreSQL RDS endpoint"
+  value       = aws_db_instance.postgres.endpoint
+}
+
+output "db_secret_arn" {
+  description = "ARN of the Secrets Manager secret holding database credentials"
+  value       = aws_secretsmanager_secret.db_credentials.arn
+}
+
+output "frontend_bucket_name" {
+  description = "Name of the S3 bucket hosting the React frontend"
+  value       = aws_s3_bucket.frontend.bucket
+}
+
+output "cloudfront_distribution_id" {
+  description = "ID of the CloudFront distribution for the frontend"
+  value       = aws_cloudfront_distribution.frontend.id
+}
+
+output "cloudfront_domain_name" {
+  description = "Domain name of the CloudFront distribution"
+  value       = aws_cloudfront_distribution.frontend.domain_name
+}
