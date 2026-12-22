@@ -41,6 +41,81 @@ college-event-platform/
 └── .gitignore          # Security guardrail
 ```
 
-## Status
+## Local Development (Zero Cost)
 
-Day 1 complete: repository structure, security guardrails and architecture baseline. Application scaffolding, containerization and AWS provisioning follow in later milestones.
+Run the full app on your machine with no AWS account required.
+
+**Prerequisites:** Node.js 18+ and PostgreSQL 14+ running locally.
+
+1. Create the database (the backend auto-creates the `events` table on startup):
+
+   ```bash
+   createdb college_events
+   ```
+
+2. Start the Express API:
+
+   ```bash
+   cd backend
+   npm install
+   cp .env.example .env   # adjust DB credentials if needed
+   npm run dev
+   ```
+
+   The API listens on `http://localhost:5000`; `GET /health` verifies database connectivity.
+
+3. Start the React frontend in a new terminal:
+
+   ```bash
+   cd frontend
+   npm install
+   npm start
+   ```
+
+   The frontend runs on `http://localhost:3000` and calls `http://localhost:5000` by default (override with `REACT_APP_API_URL`).
+
+## Deploy to Your Own AWS Account (BYOC)
+
+The repository contains no account-specific identifiers. Bring your own AWS account, credentials, and state bucket.
+
+**Prerequisites:** AWS CLI configured (`aws configure` or SSO), Terraform >= 1.5, and an SSH public key at `~/.ssh/id_ed25519.pub` (override with `-var="ssh_public_key_path=..."`).
+
+1. **Bootstrap remote state** (creates the S3 state bucket and DynamoDB lock table):
+
+   ```bash
+   cd terraform/bootstrap
+   terraform init
+   terraform apply
+   ```
+
+   Note the `state_bucket_name`, `dynamodb_table_name`, and `aws_region` outputs.
+
+2. **Configure the S3 backend:**
+
+   ```bash
+   cd ..
+   cp backend.hcl.example backend.hcl
+   ```
+
+   Set `bucket`, `dynamodb_table`, and `region` in `backend.hcl` to the bootstrap outputs.
+
+3. **Deploy the infrastructure:**
+
+   ```bash
+   terraform init -backend-config=backend.hcl
+   terraform apply
+   ```
+
+   Inspect the deployed endpoints with `terraform output`.
+
+4. **Tear down (zero ongoing cost):**
+
+   ```bash
+   terraform destroy
+   ```
+
+   After the core stack is destroyed, you can also remove the state bucket and lock table:
+
+   ```bash
+   cd bootstrap && terraform destroy
+   ```
