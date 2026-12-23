@@ -1,5 +1,7 @@
 # Campus Event Centralizer - AWS CloudOps Platform
 
+[![CI](https://github.com/its-jani/college-event-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/its-jani/college-event-platform/actions/workflows/ci.yml)
+
 A production-grade, three-tier cloud architecture hosting a centralized event dashboard for college clubs. Built with the PERN stack and fully provisioned on AWS using Terraform (IaC) and GitHub Actions (CI/CD).
 
 ## Architecture
@@ -97,7 +99,7 @@ The repository contains no account-specific identifiers. Bring your own AWS acco
    cp backend.hcl.example backend.hcl
    ```
 
-   Set `bucket`, `dynamodb_table`, and `region` in `backend.hcl` to the bootstrap outputs.
+   Set `bucket`, `dynamodb_table`, and `region` in `backend.hcl` to the bootstrap outputs. `terraform/backend.hcl` is gitignored, so your real bucket and lock-table names stay local.
 
 3. **Deploy the infrastructure:**
 
@@ -122,7 +124,7 @@ The repository contains no account-specific identifiers. Bring your own AWS acco
 
 ## CI/CD (GitHub Actions)
 
-- `ci.yml` runs on every push and pull request: frontend tests and production build, backend syntax checks, `terraform fmt -check`, `terraform validate` (core + bootstrap), and `tflint --recursive`. It needs no AWS credentials.
+- `ci.yml` is green on `main` and runs on every push and pull request: frontend tests and production build, backend smoke tests (`node --test`), `terraform fmt -check`, `terraform validate` (core + bootstrap), and `tflint` (core + bootstrap). It needs no AWS credentials.
 - `deploy.yml` is manual (`workflow_dispatch`) with `plan`, `apply`, and `destroy` actions. `apply` also builds the frontend against the EC2 API URL, syncs it to S3, and invalidates CloudFront. It runs only when these repository settings are configured; otherwise it exits with a notice:
   - Secrets: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`
   - Variables: `AWS_REGION`, `TF_STATE_BUCKET`, `TF_LOCK_TABLE`
