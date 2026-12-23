@@ -15,6 +15,9 @@ coverage/
 npm-debug.log*
 yarn-error.log*
 
+# Local BYOC backend config (account-specific bucket/table names)
+terraform/backend.hcl
+
 # Terraform runtime & state (CRITICAL: Never commit state files)
 .terraform/
 terraform/.terraform/
